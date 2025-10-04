@@ -1,6 +1,6 @@
 // Package laroussefr provides packages for web scraping Larousse
 // (https://www.larousse.fr).
-// 
+//
 // laroussefr.go contains common functions shared by packages definition and
 // traduction.
 package laroussefr
@@ -11,9 +11,9 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/yhat/scrape"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
-	"github.com/yhat/scrape"
 )
 
 // ErrWordNotFound is returned by functions that search for words on Larousse
@@ -21,12 +21,12 @@ import (
 var ErrWordNotFound error
 
 // LfrError implements the Error interface.
-// 
+//
 // This is for internal use. Exported functions always return normal errors.
 type LfrError struct {
 	function string
 	arg      string
-	message  string 
+	message  string
 }
 
 func (lfre LfrError) Error() string {
@@ -35,7 +35,7 @@ func (lfre LfrError) Error() string {
 
 // NewError takes a function name, an example of an argument passed to it, and
 // a short message describing an error that occurred, returning a new LfrError.
-// 
+//
 // This is for internal use. Exported functions always return normal errors.
 func NewError(function, arg, message string) LfrError {
 	return LfrError{function, arg, message}
@@ -50,11 +50,11 @@ func GetPageID(doc *html.Node) (int, error) {
 	link := scrape.Attr(n, "href")
 	i := strings.LastIndexByte(link, '/')
 	if i == -1 {
-		return -1, NewError("GetPageID", "", "Failed to extract ID from link " + link)
+		return -1, NewError("GetPageID", "", "Failed to extract ID from link "+link)
 	}
 	pageID, err := strconv.Atoi(link[i+1:])
 	if err != nil {
-		return -1, NewError("GetPageID", "", "strconv.Atoi says " + err.Error())
+		return -1, NewError("GetPageID", "", "strconv.Atoi says "+err.Error())
 	}
 	return pageID, nil
 }
@@ -105,7 +105,7 @@ func GetSimilarWords(doc *html.Node) ([]string, error) {
 		if err != nil {
 			return nil, NewError("GetSimilarWords", "", err.Error())
 		}
-		out = append(out, "https://larousse.fr" + str)
+		out = append(out, "https://larousse.fr"+str)
 	}
 	return out, nil
 }
@@ -120,7 +120,7 @@ func GetSearchSuggestions(doc *html.Node) []string {
 		for _, li := range liNodes {
 			a, _ := scrape.Find(li, scrape.ByTag(atom.A))
 			str := scrape.Attr(a, "href")
-			out = append(out, "https://larousse.fr" + str)
+			out = append(out, "https://larousse.fr"+str)
 		}
 	}
 	return out
@@ -141,7 +141,7 @@ func IsURL(str string) (bool, string) {
 	if err != nil {
 		return false, err.Error()
 	}
-	
+
 	url, err := url.Parse(str)
 	if err != nil {
 		return false, err.Error()
@@ -150,15 +150,16 @@ func IsURL(str string) (bool, string) {
 	} else if !strings.Contains(url.Hostname(), "larousse.fr") {
 		return false, "Hostname must contain larousse.fr"
 	}
-	
+
 	i := strings.Index(str, "larousse.fr") // reject if has "//" after protocol
 	substr := str[i+11:]
 	if strings.Contains(substr, "//") {
 		return false, "Found \"//\""
-	} else if !strings.Contains(str, "larousse.fr/dictionnaires/") {
-		return false, "URL must contain \"larousse.fr/dictionnaires/\""
+	} else if !strings.Contains(str, "larousse.fr/dictionnaires/") &&
+		!strings.Contains(str, "larousse.fr/conjugaison/") {
+		return false, "URL must contain \"larousse.fr/dictionnaires/\" or \"larousse.fr/conjugaison/\""
 	}
-	
+
 	return true, ""
 }
 
@@ -175,7 +176,7 @@ func urlHasAllowedScheme(in *url.URL) bool {
 
 // GetAudioURL takes an <audio> node containing a link to a TTS audio file
 // and extracts the URL from it.
-// 
+//
 // All URLs to larousse.fr/dictionnaires-prononciation/x/tts/... always redirect
 // to voix.larousse.fr.
 func GetAudioURL(n *html.Node) string {
@@ -183,11 +184,11 @@ func GetAudioURL(n *html.Node) string {
 	if src == "" {
 		return ""
 	}
-	
+
 	str := src[29:] // after "/dictionnaires-prononciation/"
 	i := strings.IndexByte(str, '/')
 	j := strings.LastIndexByte(str, '/')
-	
+
 	lang := str[:i]
 	filename := str[j+1:]
 	url := fmt.Sprintf("https://voix.larousse.fr/%s/%s.mp3", lang, filename)
@@ -196,10 +197,10 @@ func GetAudioURL(n *html.Node) string {
 
 // hasSuggestions returns true if this "word not found" page has search
 // suggestions.
-// 
+//
 // An example of a page that returns true:
 // https://www.larousse.fr/dictionnaires/francais-anglais/verytbvfsjd
-// 
+//
 // An example of a page that returns false:
 // https://www.larousse.fr/dictionnaires/francais-anglais/vert%202
 func hasSuggestions(doc *html.Node) bool {
