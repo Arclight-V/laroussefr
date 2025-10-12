@@ -1,4 +1,4 @@
-module github.com/serope/laroussefr
+module github.com/Arclight-V/laroussefr
 
 go 1.15
 
