@@ -3,12 +3,12 @@ package parse
 
 import (
 	"strings"
-	
-	"github.com/serope/laroussefr"
-	
+
+	"github.com/Arclight-V/laroussefr"
+
+	"github.com/yhat/scrape"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
-	"github.com/yhat/scrape"
 )
 
 // Traduction takes a "Traduction" node and returns its inner text.
@@ -21,7 +21,7 @@ func Traduction(n *html.Node) string {
 		if class == "Genre" || strings.HasSuffix(out, ",") {
 			out += " "
 		}
-		
+
 		if isOuBienNode(m) {
 			out += " ou "
 		} else if class != "lienconj2" && class != "Metalangue2" {
@@ -129,7 +129,7 @@ func parseEntreeType(n *html.Node) string {
 
 // Lienson takes a "lienson", "lienson2" or "lienson3" span node and returns the
 // URL to the audio clip.
-// 
+//
 // Note that the URL in the "src" attribute redirects to a voix.laroussefr.fr
 // address.
 func Lienson(n *html.Node) string {
@@ -164,7 +164,7 @@ func Adresse(n *html.Node) [5]string {
 // to a thinWord's Audio field.
 func parseAdresseAudio(n *html.Node) string {
 	m := n
-	for i:=0; i<3; i++ {
+	for i := 0; i < 3; i++ {
 		m = m.PrevSibling
 		if m == nil {
 			break
@@ -179,7 +179,7 @@ func parseAdresseAudio(n *html.Node) string {
 // assigned to a thinWord's Phonetic field.
 func parseAdressePhonetic(n *html.Node) string {
 	m := n
-	for i:=0; i<3; i++ {
+	for i := 0; i < 3; i++ {
 		m = m.NextSibling
 		if m == nil {
 			break
@@ -195,8 +195,8 @@ func parseAdressePhonetic(n *html.Node) string {
 func parseAdresseType(n *html.Node) string {
 	var out string
 	m := n
-	
-	for i:=0; i<5; i++ {
+
+	for i := 0; i < 5; i++ {
 		m = m.NextSibling
 		if m == nil {
 			break
@@ -209,6 +209,6 @@ func parseAdresseType(n *html.Node) string {
 			break
 		}
 	}
-	
+
 	return out
 }
