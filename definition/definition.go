@@ -43,6 +43,7 @@ package definition
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/Arclight-V/laroussefr"
@@ -61,7 +62,7 @@ var ErrWordNotFound error = laroussefr.ErrWordNotFound
 // Type Result represents a page from Larousse's French dictionary.
 type Result struct {
 	PageID      int
-	Header      Header
+	Header      []Header
 	Definitions []Definition
 	Expressions []Expression
 	Relations   []Relation // synonymes et contraires
@@ -109,9 +110,9 @@ func (r Result) equalPageIDs(q Result) (string, bool) {
 
 // equalHeaders returns true if p and q have identical Headers.
 func (r Result) equalHeaders(q Result) (string, bool) {
-	message, ok := r.Header.equals(q.Header)
+	ok := slices.Equal(r.Header, q.Header)
 	if !ok {
-		return fmt.Sprintf("Header: %s", message), false
+		return fmt.Sprintf("Header: %s", ""), false
 	}
 	return "", true
 }
@@ -563,59 +564,97 @@ func newResultFromRoot(doc *html.Node) (Result, error) {
 }
 
 // findHeader returns a word's Header.
-func findHeader(doc *html.Node) (Header, error) {
+func findHeader(doc *html.Node) ([]Header, error) {
 	texte, err := findHeaderTexte(doc)
 	if err != nil {
-		return Header{}, laroussefr.NewError("findHeader", "", err.Error())
+		return nil, laroussefr.NewError("findHeader", "", err.Error())
 	}
 
 	audio, err := findHeaderAudio(doc)
 	if err != nil {
-		return Header{}, laroussefr.NewError("findHeader", "", err.Error())
+		return nil, laroussefr.NewError("findHeader", "", err.Error())
 	}
 
 	typ := findHeaderType(doc)
 
-	head := Header{texte, audio, typ}
-	return head, nil
+	heads := make([]Header, 0, len(texte))
+
+	for i := range len(texte) {
+		heads = append(heads, Header{
+			Texte: texte[i],
+			Audio: audio[i],
+			Type:  typ[i],
+		})
+	}
+
+	return heads, nil
 }
 
 // findHeaderTexte returns a word's text.
-func findHeaderTexte(doc *html.Node) (string, error) {
+func findHeaderTexte(doc *html.Node) ([]string, error) {
 	nodes := scrape.FindAll(doc, match.HeaderTexteNode)
 	if len(nodes) == 0 {
-		return "", laroussefr.NewError("findHeaderTexte", "", "failed to find HeaderTexte nodes")
+		return nil, laroussefr.NewError("findHeaderTexte", "", "failed to find HeaderTexte nodes")
 	}
 
-	var out string
-	for i, n := range nodes {
-		if i > 0 && !strings.HasSuffix(out, ",") {
-			out += ", "
+	out := make([]string, 0, len(nodes))
+	m := make(map[string]struct{}, len(nodes))
+	for _, n := range nodes {
+		t := scrape.Text(n)
+
+		if _, ok := m[t]; !ok {
+			m[t] = struct{}{}
+			out = append(out, t)
 		}
-		out += scrape.Text(n)
 	}
 	return out, nil
 }
 
 // findHeaderAudio returns a word's audio URL.
-func findHeaderAudio(doc *html.Node) (string, error) {
-	n, ok := scrape.Find(doc, match.HeaderAudioNode)
-	if !ok {
-		return "", laroussefr.NewError("findHeaderAudio", "", "failed to find audio node")
+func findHeaderAudio(doc *html.Node) ([]string, error) {
+	nodes := scrape.FindAll(doc, match.HeaderAudioNode)
+	if nodes == nil {
+		return nil, laroussefr.NewError("findHeaderAudio", "", "failed to find audio node")
 	}
-	url := laroussefr.GetAudioURL(n)
-	return url, nil
+
+	out := make([]string, 0, len(nodes))
+	m := make(map[string]struct{}, len(nodes))
+
+	for _, n := range nodes {
+		u := laroussefr.GetAudioURL(n)
+		if _, ok := m[u]; !ok {
+			m[u] = struct{}{}
+			out = append(out, u)
+		}
+	}
+
+	return out, nil
 }
 
 // findHeaderType returns a word's Type as a string.
 //
 // Note: This field could be empty (see page for "auto" or "cotentin").
-func findHeaderType(doc *html.Node) string {
-	n, ok := scrape.Find(doc, match.HeaderTypeNode)
-	if ok {
-		return n.Data
+func findHeaderType(doc *html.Node) []string {
+	nodes := scrape.FindAll(doc, match.HeaderTypeNode)
+
+	if nodes == nil {
+		return nil
 	}
-	return ""
+
+	out := make([]string, 0, len(nodes))
+	m := make(map[string]struct{}, len(nodes))
+
+	for _, n := range nodes {
+		text := n.Data
+		if text != "a" {
+			if _, ok := m[text]; !ok {
+				m[text] = struct{}{}
+				out = append(out, text)
+			}
+		}
+	}
+
+	return out
 }
 
 // findDefinitions returns a word's DÉFINITIONS list.
