@@ -5,11 +5,11 @@ package traduction
 import (
 	"fmt"
 	"strings"
-	
-	"github.com/serope/laroussefr"
-	"github.com/serope/laroussefr/scrapeutil"
-	"github.com/serope/laroussefr/traduction/parse"
-	
+
+	"github.com/Arclight-V/laroussefr"
+	"github.com/Arclight-V/laroussefr/scrapeutil"
+	"github.com/Arclight-V/laroussefr/traduction/parse"
+
 	"github.com/yhat/scrape"
 	"golang.org/x/net/html"
 )
@@ -19,14 +19,16 @@ import (
 var ErrWordNotFound error = laroussefr.ErrWordNotFound
 
 // Type Language is an enum type.
-// 
+//
 // Values: En, Fr
 type Language int
 
 func (lang Language) String() string {
 	switch lang {
-		case En: return "anglais"
-		case Fr: return "francais"
+	case En:
+		return "anglais"
+	case Fr:
+		return "francais"
 	}
 	return ""
 }
@@ -37,14 +39,13 @@ const (
 	Fr
 )
 
-
 // Type Result represents a page from Larousse's French and English bilingual
-// dictionaries. 
-// 
+// dictionaries.
+//
 // PageID is a unique identifier, which can be seen in the URL.
-// 
+//
 // Words is a slice of words defined on the page.
-// 
+//
 // SeeAlso is a slice of URLs of similar words found in the word carousel near
 // the bottom of the page. If a Result ends up being a "word not found" page,
 // then SeeAlso will contain search suggestions, if any are provided.
@@ -57,29 +58,29 @@ type Result struct {
 // equals compares r and q. If they're equal, an empty string and true are
 // returned. Otherwise, a message describing the inequality and false are
 // returned.
-// 
+//
 // When comparing SeeAlso strings, only the page IDs in the URLs are compared,
 // due to the way the copyright symbol '®' is displayed in some URLs, e.g. for
 // the Airbag link in "aire"
 // (https://www.larousse.fr/dictionnaires/francais-anglais/aire/1944):
-// 
+//
 // http.Get -> https://larousse.fr/dictionnaires/francais-anglais/Airbag<sup>®</sup>/82998
 // wget     -> https://larousse.fr/dictionnaires/francais-anglais/AirbagAirbag/82998
 func (r Result) equals(q Result) (string, bool) {
-	comparisonFuncs := []func(Result)(string,bool) {
+	comparisonFuncs := []func(Result) (string, bool){
 		r.equalPageIDs,
 		r.equalLens,
 		r.equalWords,
 		r.equalSeeAlsoIDs,
 	}
-	
+
 	for _, comp := range comparisonFuncs {
 		message, ok := comp(q)
 		if !ok {
 			return message, false
 		}
 	}
-	
+
 	return "", true
 }
 
@@ -93,7 +94,7 @@ func (r Result) equalPageIDs(q Result) (string, bool) {
 
 // equalLens returns true if r and q have the same length for every slice field.
 func (r Result) equalLens(q Result) (string, bool) {
-	if len(r.Words) != len(q.Words){
+	if len(r.Words) != len(q.Words) {
 		return fmt.Sprintf("len(Words)\nr: %d\nq: %d", len(r.Words), len(q.Words)), false
 	}
 	if len(r.SeeAlso) != len(q.SeeAlso) {
@@ -129,7 +130,7 @@ func (r Result) equalSeeAlsoIDs(q Result) (string, bool) {
 	if len(rSeeAlsoIDs) != len(qSeeAlsoIDs) {
 		return fmt.Sprintf("len(xSeeAlsoIDs)\nr: %d\nq: %d", len(rSeeAlsoIDs), len(qSeeAlsoIDs)), false
 	}
-	
+
 	for i := range r.SeeAlso {
 		id1 := rSeeAlsoIDs[i]
 		id2 := qSeeAlsoIDs[i]
@@ -144,7 +145,7 @@ func (r Result) equalSeeAlsoIDs(q Result) (string, bool) {
 
 // Type Word represents a word, which consists of a code, a header, and
 // subheaders.
-// 
+//
 // Code is an integer assigned to some words, but is not a unique identifier.
 // The first word on a page will always have a code which is equivalent to the
 // page's ID, but subsequent words may have the same or different codes.
@@ -191,17 +192,17 @@ func (w Word) equalSubheaders(u Word) (string, bool) {
 
 // Type Header represents the header block of a word where its information is
 // displayed.
-// 
+//
 // Text is the word's string.
 //
 // TextAlt is the word's alternate string, if any, shown in parentheses. For
 // French (and other Romance languages supported by Larousse), this is typically
 // the feminine form of a masculine word or vice-versa.
-// 
+//
 // Phonetic is the IPA pronunciation text shown in small square brackets.
 //
 // Audio is the URL of the audio clip, if available.
-// 
+//
 // Type is the word's grammatical type.
 type Header struct {
 	Text     string
@@ -216,16 +217,16 @@ type Header struct {
 // returned.
 func (h Header) equals(i Header) (string, bool) {
 	switch {
-		case h.Text != i.Text:
-			return fmt.Sprintf("Text\nh: \"%s\"\ni: \"%s\"", h.Text, i.Text), false
-		case h.TextAlt != i.TextAlt:
-			return fmt.Sprintf("TextAlt\nh: \"%s\"\ni: \"%s\"", h.TextAlt, i.TextAlt), false
-		case h.Phonetic != i.Phonetic:
-			return fmt.Sprintf("Phonetic\nh: \"%s\"\ni: \"%s\"", h.Phonetic, i.Phonetic), false
-		case h.Audio != i.Audio:
-			return fmt.Sprintf("Audio\nh: \"%s\"\ni: \"%s\"", h.Audio, i.Audio), false
-		case h.Type != i.Type:
-			return fmt.Sprintf("Type\nh: \"%s\"\ni: \"%s\"", h.Type, i.Type), false
+	case h.Text != i.Text:
+		return fmt.Sprintf("Text\nh: \"%s\"\ni: \"%s\"", h.Text, i.Text), false
+	case h.TextAlt != i.TextAlt:
+		return fmt.Sprintf("TextAlt\nh: \"%s\"\ni: \"%s\"", h.TextAlt, i.TextAlt), false
+	case h.Phonetic != i.Phonetic:
+		return fmt.Sprintf("Phonetic\nh: \"%s\"\ni: \"%s\"", h.Phonetic, i.Phonetic), false
+	case h.Audio != i.Audio:
+		return fmt.Sprintf("Audio\nh: \"%s\"\ni: \"%s\"", h.Audio, i.Audio), false
+	case h.Type != i.Type:
+		return fmt.Sprintf("Type\nh: \"%s\"\ni: \"%s\"", h.Type, i.Type), false
 	}
 	return "", true
 }
@@ -331,14 +332,14 @@ func (i Item) equalPhrases(t Item) (string, bool) {
 }
 
 // Type Meaning represents a translation of a word.
-// 
+//
 // Text is the meaning's text in the target language.
-// 
+//
 // RedBrac is the meanings's context, displayed in red square brackets.
-// 
+//
 // RedCaps is the meanings's "domain" context, displayed in red all caps. This
 // is usually a context that's more specific than RedBrac.
-// 
+//
 // RedMeta is the meaning's "meta" context, displayed in red parentheses. This
 // is usually used to indicate whether a term is formal or informal, or if it's
 // from a region-specific dialect.
@@ -354,65 +355,71 @@ type Meaning struct {
 // returned.
 func (m Meaning) equals(n Meaning) (string, bool) {
 	switch {
-		case m.Text != n.Text:
-			return fmt.Sprintf("Text\nm: \"%s\"\nn: \"%s\"", m.Text, n.Text), false
-		case m.RedBrac != n.RedBrac:
-			return fmt.Sprintf("RedBrac\nm: \"%s\"\nn: \"%s\"", m.RedBrac, n.RedBrac), false
-		case m.RedCaps != n.RedCaps:
-			return fmt.Sprintf("RedCaps\nm: \"%s\"\nn: \"%s\"", m.RedCaps, n.RedCaps), false
-		case m.RedMeta != n.RedMeta:
-			return fmt.Sprintf("RedMeta\nm: \"%s\"\nn: \"%s\"", m.RedMeta, n.RedMeta),  false
+	case m.Text != n.Text:
+		return fmt.Sprintf("Text\nm: \"%s\"\nn: \"%s\"", m.Text, n.Text), false
+	case m.RedBrac != n.RedBrac:
+		return fmt.Sprintf("RedBrac\nm: \"%s\"\nn: \"%s\"", m.RedBrac, n.RedBrac), false
+	case m.RedCaps != n.RedCaps:
+		return fmt.Sprintf("RedCaps\nm: \"%s\"\nn: \"%s\"", m.RedCaps, n.RedCaps), false
+	case m.RedMeta != n.RedMeta:
+		return fmt.Sprintf("RedMeta\nm: \"%s\"\nn: \"%s\"", m.RedMeta, n.RedMeta), false
 	}
 	return "", true
 }
 
 // isEmpty returns true if m consists entirely of empty strings.
 func (m Meaning) isEmpty() bool {
-	return m.Text=="" && m.RedBrac=="" && m.RedCaps=="" && m.RedMeta==""
+	return m.Text == "" && m.RedBrac == "" && m.RedCaps == "" && m.RedMeta == ""
 }
 
 // update takes a node containing a Meaning property and applies it to m.
 func (m *Meaning) update(n *html.Node) {
 	class := scrape.Attr(n, "class")
 	switch class {
-		case "Renvois":           m.Text = scrape.Text(n) // for "coup de fil" on fr->en coup
-		case "Glose2":            m.Text = scrape.Text(n) // for en->fr "blue" POLITICS
-		case "Traduction":        m.updateFromTraductionNode(n)
-		case "Indicateur":        m.RedBrac = scrape.Text(n)
-		case "IndicateurDomaine": m.RedCaps = strings.ToUpper(scrape.Text(n))
-		case "Metalangue":        m.RedMeta = scrape.Text(n)
+	case "Renvois":
+		m.Text = scrape.Text(n) // for "coup de fil" on fr->en coup
+	case "Glose2":
+		m.Text = scrape.Text(n) // for en->fr "blue" POLITICS
+	case "Traduction":
+		m.updateFromTraductionNode(n)
+	case "Indicateur":
+		m.RedBrac = scrape.Text(n)
+	case "IndicateurDomaine":
+		m.RedCaps = strings.ToUpper(scrape.Text(n))
+	case "Metalangue":
+		m.RedMeta = scrape.Text(n)
 	}
 }
 
 // updateFromTraductionNode takes a "Traduction" node and applies it to m.
 func (m *Meaning) updateFromTraductionNode(n *html.Node) {
-		if m.Text != "" {
-			m.Text += " "
-		}
-		m.Text += parse.Traduction(n)
+	if m.Text != "" {
+		m.Text += " "
+	}
+	m.Text += parse.Traduction(n)
 }
 
 // Type Phrase represents an example phrase.
-// 
+//
 // Text1 and Text2 are the phrase's text in the original and target languages,
 // respectively.
-// 
+//
 // Audio1 and Audio2 are the URLs of the TTS audio clips corresponding to
 // Text1 and Text2.
-// 
+//
 // RedBrac is the phrase's context, displayed in red square brackets.
-// 
+//
 // RedCaps is the phrase's "domain" context, displayed in red all caps. This is
 // usually a context that's more specific than RedBrac.
-// 
+//
 // RedMeta is the term's "meta" context, displayed in red parentheses. This is
 // usually used to indicate whether a term is formal or informal, or if it's
 // from a region-specific dialect.
-// 
+//
 // IsBlue is true if the phrase is an expression. An expression is merely a
 // phrase shown in a blue box with "EXPR" in the corner. If an expression has
 // subphrases, their IsBlue values are true as well.
-// 
+//
 // Subphrases is a slice of subphrases, which appear in an alphabet-bullet list.
 // Each subphrase's Subphrases slice is nil.
 type Phrase struct {
@@ -448,14 +455,22 @@ func (p Phrase) equals(q Phrase) (string, bool) {
 // equalStringFields returns true if the string fields of p and q are identical.
 func (p Phrase) equalStringFields(q Phrase) (string, bool) {
 	switch {
-		case p.Text1 != q.Text1:     return fmt.Sprintf("Text1\np: \"%s\"\nq: \"%s\"", p.Text1, q.Text1), false
-		case p.Text2 != q.Text2:     return fmt.Sprintf("Text2\np: \"%s\"\nq: \"%s\"", p.Text2, q.Text2), false
-		case p.Audio1 != q.Audio1:   return fmt.Sprintf("Audio1\np: \"%s\"\nq: \"%s\"", p.Audio1, q.Audio1), false
-		case p.Audio2 != q.Audio2:   return fmt.Sprintf("Audio2\np: \"%s\"\nq: \"%s\"", p.Audio2, q.Audio2), false
-		case p.RedBrac != q.RedBrac: return fmt.Sprintf("Text1\np: \"%s\"\nq: \"%s\"", p.RedBrac, q.RedBrac), false
-		case p.RedCaps != q.RedCaps: return fmt.Sprintf("RedCaps\np: \"%s\"\nq: \"%s\"", p.RedCaps, q.RedCaps), false
-		case p.RedMeta != q.RedMeta: return fmt.Sprintf("RedMeta\np: \"%s\"\nq: \"%s\"", p.RedMeta, q.RedMeta), false
-		case p.IsBlue != q.IsBlue:   return fmt.Sprintf("IsBlue\np: %v\nq: %v", p.IsBlue, q.IsBlue), false
+	case p.Text1 != q.Text1:
+		return fmt.Sprintf("Text1\np: \"%s\"\nq: \"%s\"", p.Text1, q.Text1), false
+	case p.Text2 != q.Text2:
+		return fmt.Sprintf("Text2\np: \"%s\"\nq: \"%s\"", p.Text2, q.Text2), false
+	case p.Audio1 != q.Audio1:
+		return fmt.Sprintf("Audio1\np: \"%s\"\nq: \"%s\"", p.Audio1, q.Audio1), false
+	case p.Audio2 != q.Audio2:
+		return fmt.Sprintf("Audio2\np: \"%s\"\nq: \"%s\"", p.Audio2, q.Audio2), false
+	case p.RedBrac != q.RedBrac:
+		return fmt.Sprintf("Text1\np: \"%s\"\nq: \"%s\"", p.RedBrac, q.RedBrac), false
+	case p.RedCaps != q.RedCaps:
+		return fmt.Sprintf("RedCaps\np: \"%s\"\nq: \"%s\"", p.RedCaps, q.RedCaps), false
+	case p.RedMeta != q.RedMeta:
+		return fmt.Sprintf("RedMeta\np: \"%s\"\nq: \"%s\"", p.RedMeta, q.RedMeta), false
+	case p.IsBlue != q.IsBlue:
+		return fmt.Sprintf("IsBlue\np: %v\nq: %v", p.IsBlue, q.IsBlue), false
 	}
 	return "", true
 }
@@ -477,25 +492,33 @@ func (p Phrase) equalSubphrases(q Phrase) (string, bool) {
 func (p *Phrase) update(n *html.Node) {
 	class := scrape.Attr(n, "class")
 	switch class {
-		case "Locution2":
-			p.Text1   = scrape.Text(n)
-			audio1, ok := handleLocution2InnerLienson3(n)
-			if ok {
-				p.Audio1 = audio1
-			}
-		case "Glose2":            fallthrough
-		case "Traduction2":       fallthrough
-		case "Renvois":           fallthrough
-		case "Metalangue2":
-			if p.Text2 != "" {
-				p.Text2 += " "
-			}
-			p.Text2 += parse.Traduction(n)
-		case "lienson3":          p.Audio1  = parse.Lienson(n)
-		case "lienson2":          p.Audio2  = parse.Lienson(n)
-		case "Indicateur":        p.RedBrac = scrape.Text(n)
-		case "IndicateurDomaine": p.RedCaps = strings.ToUpper(scrape.Text(n))
-		case "Metalangue":        p.RedMeta = scrape.Text(n)
+	case "Locution2":
+		p.Text1 = scrape.Text(n)
+		audio1, ok := handleLocution2InnerLienson3(n)
+		if ok {
+			p.Audio1 = audio1
+		}
+	case "Glose2":
+		fallthrough
+	case "Traduction2":
+		fallthrough
+	case "Renvois":
+		fallthrough
+	case "Metalangue2":
+		if p.Text2 != "" {
+			p.Text2 += " "
+		}
+		p.Text2 += parse.Traduction(n)
+	case "lienson3":
+		p.Audio1 = parse.Lienson(n)
+	case "lienson2":
+		p.Audio2 = parse.Lienson(n)
+	case "Indicateur":
+		p.RedBrac = scrape.Text(n)
+	case "IndicateurDomaine":
+		p.RedCaps = strings.ToUpper(scrape.Text(n))
+	case "Metalangue":
+		p.RedMeta = scrape.Text(n)
 	}
 }
 
@@ -510,13 +533,13 @@ func (p *Phrase) setBlue(blue bool) {
 // handleLocution2nInnerLienson3 is used to find "lienson3" nodes buried within
 // "Locution2" nodes. If a "lienson3" node exists, the appropriate Audio1 string
 // and true are returned. This is necessary for some Phrase edge cases, such as:
-// 
-// 1. "vert de rage"
-//    (https://www.larousse.fr/dictionnaires/francais-anglais/vert/80698)
-// 2. "il y avait un brouillard à couper au couteau"
-//    (https://www.larousse.fr/dictionnaires/francais-anglais/couper/19720)
-// 3. "il a essayé de me faire le coup de la panne"
-//    (https://www.larousse.fr/dictionnaires/francais-anglais/coup/19682)
+//
+//  1. "vert de rage"
+//     (https://www.larousse.fr/dictionnaires/francais-anglais/vert/80698)
+//  2. "il y avait un brouillard à couper au couteau"
+//     (https://www.larousse.fr/dictionnaires/francais-anglais/couper/19720)
+//  3. "il a essayé de me faire le coup de la panne"
+//     (https://www.larousse.fr/dictionnaires/francais-anglais/coup/19682)
 func handleLocution2InnerLienson3(locution2Node *html.Node) (string, bool) {
 	lienson3, ok := scrape.Find(locution2Node, scrape.ByClass("lienson3"))
 	if ok {
@@ -525,12 +548,9 @@ func handleLocution2InnerLienson3(locution2Node *html.Node) (string, bool) {
 	return "", false
 }
 
-
-
-
 // New takes a word, its language, and a target language and searches for its
 // translation on Larousse.
-// 
+//
 // If the word doesn't exist, an error ErrWordNotFound is returned. If Larousse
 // provides search suggestions for this nonexistent word, they will be put into
 // the returned Result's SeeAlso slice.
@@ -550,17 +570,21 @@ func New(word string, from, to Language) (Result, error) {
 // they're invalid.
 func checkNewArgs(word string, from, to Language) error {
 	switch {
-		case word == "":          return laroussefr.NewError("checkNewArgs", word, "Empty string")
-		case from.String() == "": return laroussefr.NewError("checkNewArgs", word, "Unknown 'from' language")
-		case to.String() == "":   return laroussefr.NewError("checkNewArgs", word, "Unknown 'to' language")
-		case from == to:          return laroussefr.NewError("checkNewArgs", word, "Same 'from' and 'to' language: " + from.String())
+	case word == "":
+		return laroussefr.NewError("checkNewArgs", word, "Empty string")
+	case from.String() == "":
+		return laroussefr.NewError("checkNewArgs", word, "Unknown 'from' language")
+	case to.String() == "":
+		return laroussefr.NewError("checkNewArgs", word, "Unknown 'to' language")
+	case from == to:
+		return laroussefr.NewError("checkNewArgs", word, "Same 'from' and 'to' language: "+from.String())
 	}
 	return nil
 }
 
 // NewFromFileOrURL scrapes an English-French or French-English page given as
 // either an HTML filepath or a URL.
-// 
+//
 // If the result is a "word not found" page, an error ErrWordNotFound is
 // returned. If the page provides search suggestions, they will be put into the
 // returned Result's SeeAlso slice.
@@ -568,25 +592,25 @@ func NewFromFileOrURL(in string) (Result, error) {
 	if !scrapeutil.FileExists(in) {
 		ok, message := isURL(in)
 		if !ok {
-			return Result{}, laroussefr.NewError("NewFromFileOrURL", in, "Bad URL: " + message)
+			return Result{}, laroussefr.NewError("NewFromFileOrURL", in, "Bad URL: "+message)
 		}
 	}
-	
+
 	doc, err := scrapeutil.HTMLRoot(in)
 	if err != nil {
-		return Result{}, laroussefr.NewError("NewFromFileOrURL", in, "Download step: " + err.Error())
+		return Result{}, laroussefr.NewError("NewFromFileOrURL", in, "Download step: "+err.Error())
 	}
-	
+
 	if laroussefr.IsWordNotFoundPage(doc) {
 		ErrWordNotFound = laroussefr.NewError("NewFromFileOrURL", in, "ErrWordNotFound")
 		seeAlso := laroussefr.GetSearchSuggestions(doc)
 		result := Result{-1, nil, seeAlso}
 		return result, ErrWordNotFound
 	}
-	
+
 	result, err := newResultFromRoot(doc)
 	if err != nil {
-		return Result{}, laroussefr.NewError("NewFromFileOrURL", in, "Scrape step: " + err.Error())
+		return Result{}, laroussefr.NewError("NewFromFileOrURL", in, "Scrape step: "+err.Error())
 	}
 	return result, err
 }
@@ -599,7 +623,7 @@ func isURL(str string) (bool, string) {
 	if !ok {
 		return false, message
 	}
-	
+
 	sl := [2]string{
 		"larousse.fr/dictionnaires/francais-anglais/",
 		"larousse.fr/dictionnaires/anglais-francais/",
@@ -635,14 +659,14 @@ func newResultFromRoot(doc *html.Node) (Result, error) {
 func scrapeWords(doc *html.Node) ([]Word, error) {
 	bigWords, err := scrapeBigWords(doc)
 	if err != nil {
-		return nil, laroussefr.NewError("scrapeWords", "", "bigWords step: " + err.Error())
+		return nil, laroussefr.NewError("scrapeWords", "", "bigWords step: "+err.Error())
 	}
-	
+
 	smallWords, err := scrapeSmallWords(doc)
 	if err != nil {
-		return nil, laroussefr.NewError("scrapeWords", "", "smallWords step: " + err.Error())
+		return nil, laroussefr.NewError("scrapeWords", "", "smallWords step: "+err.Error())
 	}
-	
+
 	var words []Word
 	for _, bw := range bigWords {
 		words = append(words, Word(bw))
