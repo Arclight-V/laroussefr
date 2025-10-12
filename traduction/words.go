@@ -6,33 +6,33 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
-	
-	"github.com/serope/laroussefr"
-	"github.com/serope/laroussefr/traduction/parse"
-	
+
+	"github.com/Arclight-V/laroussefr"
+	"github.com/Arclight-V/laroussefr/traduction/parse"
+
 	"github.com/yhat/scrape"
-	"golang.org/x/net/html/atom"
 	"golang.org/x/net/html"
+	"golang.org/x/net/html/atom"
 )
 
 // Type bigWord represents a word with subheaders.
-// 
+//
 // The word header is in a "ZoneEntree" node and its definitions and phrases
 // are both in a "ZoneTexte" node after it. The "ZoneTexte" consists of items
 // stored in "itemBLSEM" nodes, which are further divided into "itemZONESEM"
 // nodes.
-// 
+//
 // An example of a bigWord is the first word on the fr->en "coup" page
 // (https://www.larousse.fr/dictionnaires/francais-anglais/coup/19682).
 type bigWord Word
 
 // Type smallWord represents a word that doesn't have subheaders, but is
 // otherwise structured similarly to a bigWord.
-// 
+//
 // The word header is in a "ZoneEntree" node and its definitions and phrases
 // are both in a "ZoneTexte" node after it. The "ZoneTexte" consists of items
 // stored in "itemZONESEM" nodes.
-// 
+//
 // An example of a smallWord is every word but the first on the same page
 // linked above.
 type smallWord struct {
@@ -46,27 +46,25 @@ func (sw smallWord) toWord() Word {
 	return Word{sw.Code, sw.Header, []Subheader{sh}}
 }
 
-
-
 // scrapeSmallWords gets all the smallWords from this page.
 func scrapeSmallWords(doc *html.Node) ([]smallWord, error) {
 	zoneEntreeNodes, err := getSmallWordZoneEntreeNodes(doc)
 	if err != nil {
 		return nil, laroussefr.NewError("scrapeSmallWords", "", err.Error())
 	}
-	
+
 	var out []smallWord
 	for i, zoneEntreeNode := range zoneEntreeNodes {
 		// Code
 		code := getWordCode(i, doc, zoneEntreeNode)
-		
+
 		// Entree
 		arr, err := parse.ZoneEntree(zoneEntreeNode)
 		if err != nil {
 			return nil, laroussefr.NewError("scrapeSmallWords", "", err.Error())
 		}
 		header := Header{arr[0], arr[1], arr[2], arr[3], arr[4]}
-		
+
 		// ZoneTexte
 		zoneTexteNode := zoneEntreeNode.NextSibling
 		itemNodes := scrape.FindAll(zoneTexteNode, scrape.ByClass("itemZONESEM"))
@@ -77,11 +75,11 @@ func scrapeSmallWords(doc *html.Node) ([]smallWord, error) {
 		if err != nil {
 			return nil, laroussefr.NewError("scrapeSmallWords", "", err.Error())
 		}
-		
+
 		sw := smallWord{code, header, items}
 		out = append(out, sw)
 	}
-	
+
 	return out, nil
 }
 
@@ -90,24 +88,24 @@ func scrapeBigWords(doc *html.Node) ([]bigWord, error) {
 	if !hasBigWords(doc) {
 		return nil, nil
 	}
-	
+
 	zoneEntreeNodes, err := getBigWordZoneEntreeNodes(doc)
 	if err != nil {
 		return nil, laroussefr.NewError("scrapeBigWords", "", err.Error())
 	}
-	
+
 	var out []bigWord
 	for i, zoneEntreeNode := range zoneEntreeNodes {
 		// Code
 		code := getWordCode(i, doc, zoneEntreeNode)
-		
+
 		// Entree
 		arr, err := parse.ZoneEntree(zoneEntreeNode)
 		if err != nil {
 			return nil, laroussefr.NewError("scrapeBigWords", "", err.Error())
 		}
 		header := Header{arr[0], arr[1], arr[2], arr[3], arr[4]}
-		
+
 		// ZoneTexte
 		zoneTexteNode := zoneEntreeNode.NextSibling
 		blackNodes := getBlackNodes(zoneTexteNode)
@@ -115,11 +113,11 @@ func scrapeBigWords(doc *html.Node) ([]bigWord, error) {
 		if err != nil {
 			return nil, laroussefr.NewError("scrapeBigWords", "", err.Error())
 		}
-		
+
 		bw := bigWord{code, header, blacks}
 		out = append(out, bw)
 	}
-	
+
 	return out, nil
 }
 
@@ -169,7 +167,7 @@ func scrapeBlackNode(blackNode *html.Node) (Subheader, error) {
 }
 
 // scrapeBlackTitle returns the Title from a black node.
-// 
+//
 // Note: No longer returns error if no title found; en->fr "make" has subheaders
 // without titles!
 func scrapeBlackTitle(blackNode *html.Node) string {
@@ -195,7 +193,7 @@ func getBigWordZoneEntreeNodes(doc *html.Node) ([]*html.Node, error) {
 			out = append(out, zoneEntreeNode)
 		}
 	}
-	
+
 	return out, nil
 }
 
@@ -214,7 +212,7 @@ func getSmallWordZoneEntreeNodes(doc *html.Node) ([]*html.Node, error) {
 		}
 		out = append(out, zoneEntreeNode)
 	}
-	
+
 	return out, nil
 }
 
@@ -243,13 +241,13 @@ func scrapePhrases(n *html.Node) []Phrase {
 		a = append(a, b...)
 	}
 	exprNodes := a
-	
+
 	var out []Phrase
 	for _, e := range exprNodes {
 		phrase := getPhraseFromZoneExpression(e)
 		out = append(out, phrase)
 	}
-	
+
 	// blues
 	blues := scrapeExpressions(n)
 	out = append(out, blues...)
@@ -263,11 +261,11 @@ func scrapeExpressions(n *html.Node) []Phrase {
 	if !ok {
 		return nil
 	}
-	
+
 	firstPhrase := getPhraseFromZoneExpression(blocExpressionNode)
 	firstPhrase.setBlue(true)
 	out := []Phrase{firstPhrase}
-	
+
 	exprNodes := scrape.FindAll(n, scrape.ByClass("ZoneExpression2"))
 	for _, e := range exprNodes {
 		phrase := getPhraseFromZoneExpression(e)
@@ -285,16 +283,16 @@ func scrapeMeanings(itemNode *html.Node) []Meaning {
 	if n.Type == html.TextNode && isWhitespace(n.Data) {
 		n = n.NextSibling
 	}
-	
+
 	var m Meaning
 	for stillOnFirstMeaningStrings(n) {
 		m.update(n)
 		n = n.NextSibling
 	}
-	
+
 	// 1st done
 	out := []Meaning{m}
-	
+
 	// other genres/meanings
 	semantiqueNodes := scrape.FindAll(itemNode, scrape.ByClass("division-semantique"))
 	for _, s := range semantiqueNodes {
@@ -307,7 +305,7 @@ func scrapeMeanings(itemNode *html.Node) []Meaning {
 			out = append(out, meanings[0])
 		}
 	}
-	
+
 	// end
 	if len(out) == 1 && out[0].isEmpty() {
 		out = nil
@@ -318,9 +316,9 @@ func scrapeMeanings(itemNode *html.Node) []Meaning {
 // getWordCode returns the code associated with the ith "ZoneEntree" node on
 // this page, starting at i=0.
 func getWordCode(i int, doc *html.Node, zoneEntreeNode *html.Node) int {
-	var getCodeFunc func(*html.Node)(int,error)
+	var getCodeFunc func(*html.Node) (int, error)
 	var n *html.Node
-	
+
 	if i == 0 {
 		getCodeFunc = laroussefr.GetPageID
 		n = doc
@@ -328,7 +326,7 @@ func getWordCode(i int, doc *html.Node, zoneEntreeNode *html.Node) int {
 		getCodeFunc = getWordCodeFromZoneEntreeNode
 		n = zoneEntreeNode
 	}
-	
+
 	code, err := getCodeFunc(n)
 	if err != nil {
 		// if something goes wrong, use the previous word's code
@@ -341,7 +339,7 @@ func getWordCode(i int, doc *html.Node, zoneEntreeNode *html.Node) int {
 // current word's code.
 func getWordCodeFromZoneEntreeNode(n *html.Node) (int, error) {
 	var str string
-	
+
 	m := n.PrevSibling
 	if m == nil {
 		m = n.Parent
@@ -356,15 +354,15 @@ func getWordCodeFromZoneEntreeNode(n *html.Node) (int, error) {
 	} else {
 		str = scrape.Attr(m, "id")
 		if str == "" {
-			return -1, laroussefr.NewError("getWordCodeFromZoneEntreeNode", n.Data, "Code wasn't found in " + m.Data + " node")
+			return -1, laroussefr.NewError("getWordCodeFromZoneEntreeNode", n.Data, "Code wasn't found in "+m.Data+" node")
 		}
 	}
-	
+
 	out, err := strconv.Atoi(str)
 	if err != nil {
-		return -1, laroussefr.NewError("getWordCodeFromZoneEntreeNode", n.Data, "strconv.Atoi says " + err.Error())
+		return -1, laroussefr.NewError("getWordCodeFromZoneEntreeNode", n.Data, "strconv.Atoi says "+err.Error())
 	}
-	
+
 	return out, nil
 }
 
@@ -393,12 +391,12 @@ func getPhraseFromZoneExpression(zoneExpressionNode *html.Node) Phrase {
 func stillOnFirstMeaningStrings(n *html.Node) bool {
 	if n == nil {
 		return false
-	} else if n.DataAtom == atom.Audio  || isWhitespace(n.Data) {
+	} else if n.DataAtom == atom.Audio || isWhitespace(n.Data) {
 		return true
 	} else if n.Type == html.TextNode && strings.ContainsRune(n.Data, '→') { // for "coup de fil" on fr->en coup
 		return true
 	}
-		
+
 	classes := []string{"Indicateur", "lienson2", "Traduction", "IndicateurDomaine", "Metalangue", "Indicateur2", "Renvois", "Glose2"}
 	for _, c := range classes {
 		if c == scrape.Attr(n, "class") {

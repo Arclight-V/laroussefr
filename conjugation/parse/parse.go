@@ -1,8 +1,8 @@
 package parse
 
 import (
-	"github.com/serope/laroussefr"
-	"github.com/serope/laroussefr/conjugation/match"
+	"github.com/Arclight-V/laroussefr"
+	"github.com/Arclight-V/laroussefr/conjugation/match"
 	"github.com/yhat/scrape"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"

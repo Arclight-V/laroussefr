@@ -2,10 +2,10 @@ package conjugation
 
 import (
 	"fmt"
-	"github.com/serope/laroussefr"
-	"github.com/serope/laroussefr/conjugation/match"
-	"github.com/serope/laroussefr/conjugation/parse"
-	"github.com/serope/laroussefr/scrapeutil"
+	"github.com/Arclight-V/laroussefr"
+	"github.com/Arclight-V/laroussefr/conjugation/match"
+	"github.com/Arclight-V/laroussefr/conjugation/parse"
+	"github.com/Arclight-V/laroussefr/scrapeutil"
 	"github.com/yhat/scrape"
 	"golang.org/x/net/html"
 	"strings"

@@ -1,58 +1,57 @@
 // Package definition provides functions for scraping the Larousse's French
 // dictionary.
 //
-// 
-// Page Layout Example
-// 
-// Header section
-// 
+// # Page Layout Example
+//
+// # Header section
+//
 // The header section shows the word's forms (e.g. "beau" has 3 forms: "beau",
 // "belle", and "bel"), its type (e.g. "adjectif"), and an audio link.
-// 
-// DÉFINITIONS
-// 
+//
+// # DÉFINITIONS
+//
 // A list of definitions.
 // A definition may have a sample phrase following it, separated by a French
 // semicolon (" : "). It may also have a context specified in red font written
 // above or before the text.
 //
-// EXPRESSIONS
-// 
+// # EXPRESSIONS
+//
 // A list of common expressions; each expression is in blue font, followed by
 // an explanation in normal font, separated by a comma. Like definitions, an
 // expression can have a context specified in red font written above or before
 // the text.
 //
-// SYNONYMES ET CONTRAIRES
-// 
+// # SYNONYMES ET CONTRAIRES
+//
 // A list of synonyms and/or antonyms, often matched with an item from
 // DÉFINITIONS or EXPRESSIONS above. An item from this section is represented
 // by the Relation type.
-// 
-// HOMONYMES
-// 
+//
+// # HOMONYMES
+//
 // A list of homonyms and their types, if provided.
-// 
-// DIFFICULTÉS
-// 
+//
+// # DIFFICULTÉS
+//
 // Irregularities and common mistakes.
-// 
-// CITATIONS
-// 
+//
+// # CITATIONS
+//
 // Examples of the word's usage in famous literary or historical works.
 package definition
 
 import (
 	"fmt"
 	"strings"
-	
-	"github.com/serope/laroussefr"
-	"github.com/serope/laroussefr/scrapeutil"
-	"github.com/serope/laroussefr/definition/match"
-	"github.com/serope/laroussefr/definition/parse"
-	
-	"golang.org/x/net/html"
+
+	"github.com/Arclight-V/laroussefr"
+	"github.com/Arclight-V/laroussefr/definition/match"
+	"github.com/Arclight-V/laroussefr/definition/parse"
+	"github.com/Arclight-V/laroussefr/scrapeutil"
+
 	"github.com/yhat/scrape"
+	"golang.org/x/net/html"
 )
 
 // ErrWordNotFound is returned by New or NewFromFileOrURL if the requested word
@@ -75,10 +74,10 @@ type Result struct {
 // equals compares r and q. If they're equal, an empty string and true are
 // returned. Otherwise, a message describing the inequality and false are
 // returned.
-// 
+//
 // When comparing SeeAlso strings, only the page IDs in the URLs are compared.
 func (r Result) equals(q Result) (string, bool) {
-	comparisonFuncs := []func(Result)(string,bool) {
+	comparisonFuncs := []func(Result) (string, bool){
 		r.equalPageIDs,
 		r.equalHeaders,
 		r.equalLens,
@@ -90,7 +89,7 @@ func (r Result) equals(q Result) (string, bool) {
 		r.equalCitations,
 		r.equalSeeAlsoIDs,
 	}
-	
+
 	for _, comp := range comparisonFuncs {
 		message, ok := comp(q)
 		if !ok {
@@ -120,13 +119,20 @@ func (r Result) equalHeaders(q Result) (string, bool) {
 // equalLens returns true if p and q have the same length for every slice field.
 func (r Result) equalLens(q Result) (string, bool) {
 	switch {
-	case len(r.Definitions) != len(q.Definitions): return fmt.Sprintf("len(Definitions)\nr: %d\nq: %d", len(r.Definitions), len(q.Definitions)), false
-	case len(r.Expressions) != len(q.Expressions): return fmt.Sprintf("len(Expressions)\nr: %d\nq: %d", len(r.Expressions), len(q.Expressions)), false
-	case len(r.Relations) != len(q.Relations):     return fmt.Sprintf("len(Relations)\nr: %d\nq: %d", len(r.Relations), len(q.Relations)), false
-	case len(r.Homonymes) != len(q.Homonymes):     return fmt.Sprintf("len(Homonymes)\nr: %d\nq: %d", len(r.Homonymes), len(q.Homonymes)), false
-	case len(r.Difficultes) != len(q.Difficultes): return fmt.Sprintf("len(Difficultes)\nr: %d\nq: %d", len(r.Difficultes), len(q.Difficultes)), false
-	case len(r.Citations) != len(q.Citations):     return fmt.Sprintf("len(Citations)\nr: %d\nq: %d", len(r.Citations), len(q.Citations)), false
-	case len(r.SeeAlso) != len(q.SeeAlso):         return fmt.Sprintf("len(SeeAlso)\nr: %d\nq: %d", len(r.SeeAlso), len(q.SeeAlso)), false
+	case len(r.Definitions) != len(q.Definitions):
+		return fmt.Sprintf("len(Definitions)\nr: %d\nq: %d", len(r.Definitions), len(q.Definitions)), false
+	case len(r.Expressions) != len(q.Expressions):
+		return fmt.Sprintf("len(Expressions)\nr: %d\nq: %d", len(r.Expressions), len(q.Expressions)), false
+	case len(r.Relations) != len(q.Relations):
+		return fmt.Sprintf("len(Relations)\nr: %d\nq: %d", len(r.Relations), len(q.Relations)), false
+	case len(r.Homonymes) != len(q.Homonymes):
+		return fmt.Sprintf("len(Homonymes)\nr: %d\nq: %d", len(r.Homonymes), len(q.Homonymes)), false
+	case len(r.Difficultes) != len(q.Difficultes):
+		return fmt.Sprintf("len(Difficultes)\nr: %d\nq: %d", len(r.Difficultes), len(q.Difficultes)), false
+	case len(r.Citations) != len(q.Citations):
+		return fmt.Sprintf("len(Citations)\nr: %d\nq: %d", len(r.Citations), len(q.Citations)), false
+	case len(r.SeeAlso) != len(q.SeeAlso):
+		return fmt.Sprintf("len(SeeAlso)\nr: %d\nq: %d", len(r.SeeAlso), len(q.SeeAlso)), false
 	}
 	return "", true
 }
@@ -223,7 +229,7 @@ func (r Result) equalSeeAlsoIDs(q Result) (string, bool) {
 	if len(rSeeAlsoIDs) != len(qSeeAlsoIDs) {
 		return fmt.Sprintf("len(xSeeAlsoIDs)\nr: %d\nq: %d", len(rSeeAlsoIDs), len(qSeeAlsoIDs)), false
 	}
-	
+
 	for i := range r.SeeAlso {
 		id1 := rSeeAlsoIDs[i]
 		id2 := qSeeAlsoIDs[i]
@@ -238,24 +244,27 @@ func (r Result) equalSeeAlsoIDs(q Result) (string, bool) {
 
 // Type Header represents the header area of a page.
 type Header struct {
-	Texte  string
-	Audio  string
-	Type   string
+	Texte string
+	Audio string
+	Type  string
 }
 
 // equals returns true if h and i are identical.
 func (h Header) equals(i Header) (string, bool) {
 	switch {
-	case h.Texte != i.Texte: return fmt.Sprintf("Texte: h:%s\ni:%s", h.Texte, i.Texte), false
-	case h.Audio != i.Audio: return fmt.Sprintf("Audio: h:%s\ni:%s", h.Audio, i.Audio), false
-	case h.Type != i.Type:   return fmt.Sprintf("Type: h:%s\ni:%s", h.Type, i.Type), false
+	case h.Texte != i.Texte:
+		return fmt.Sprintf("Texte: h:%s\ni:%s", h.Texte, i.Texte), false
+	case h.Audio != i.Audio:
+		return fmt.Sprintf("Audio: h:%s\ni:%s", h.Audio, i.Audio), false
+	case h.Type != i.Type:
+		return fmt.Sprintf("Type: h:%s\ni:%s", h.Type, i.Type), false
 	}
 	return "", true
 }
 
 // Type Relation represents an item from a page's SYNONYMES ET CONTRAIRES
 // section.
-// 
+//
 // Texte is often, but not always, equivalent to the Texte of an item from
 // DÉFINITIONS or EXPRESSIONS.
 type Relation struct {
@@ -269,25 +278,25 @@ func (r Relation) equals(q Relation) (string, bool) {
 	if r.Texte != q.Texte {
 		return fmt.Sprintf("Texte: r:%s\nq:%s", r.Texte, q.Texte), false
 	}
-	
+
 	if len(r.Synonymes) != len(q.Synonymes) {
 		return fmt.Sprintf("len(Synonymes)\nr: %d\nq: %d", len(r.Synonymes), len(q.Synonymes)), false
 	}
-	
+
 	if len(r.Contraires) != len(q.Contraires) {
 		return fmt.Sprintf("len(Contraires)\nr: %d\nq: %d", len(r.Contraires), len(q.Contraires)), false
 	}
-	
+
 	message, ok := r.equalSynonymes(q)
 	if !ok {
 		return message, false
 	}
-	
+
 	message, ok = r.equalContraires(q)
 	if !ok {
 		return message, false
 	}
-	
+
 	return "", true
 }
 
@@ -316,14 +325,14 @@ func (r Relation) equalContraires(q Relation) (string, bool) {
 }
 
 // Type Definition represents an item from a page's DÉFINITIONS section.
-// 
+//
 // Texte is the definition text, typically with the meaning in black font and
 // one or more example phrases in blue font, separated by a French semicolon
 // (" : ").
-// 
+//
 // RedBig is the definition's context written in large, red, boldfaced text
 // above the definition text.
-// 
+//
 // RedSmall is more specific context written in red text preceding the
 // definition text.
 type Definition struct {
@@ -335,20 +344,23 @@ type Definition struct {
 // equals returns true if d and e are identical.
 func (d Definition) equals(e Definition) (string, bool) {
 	switch {
-	case d.Texte != e.Texte:       return fmt.Sprintf("Texte: d:%s\ne:%s", d.Texte, e.Texte), false
-	case d.RedBig != e.RedBig:     return fmt.Sprintf("RedBig: d:%s\ne:%s", d.RedBig, e.RedBig), false
-	case d.RedSmall != e.RedSmall: return fmt.Sprintf("RedSmall: d:%s\ne:%s", d.RedSmall, e.RedSmall), false
+	case d.Texte != e.Texte:
+		return fmt.Sprintf("Texte: d:%s\ne:%s", d.Texte, e.Texte), false
+	case d.RedBig != e.RedBig:
+		return fmt.Sprintf("RedBig: d:%s\ne:%s", d.RedBig, e.RedBig), false
+	case d.RedSmall != e.RedSmall:
+		return fmt.Sprintf("RedSmall: d:%s\ne:%s", d.RedSmall, e.RedSmall), false
 	}
 	return "", true
 }
 
 // Type Expression represents an item from a page's EXPRESSIONS section.
-// 
+//
 // Texte is the expression text.
-// 
+//
 // RedBig is the definition's context written in large, red, boldfaced text
 // above the definition text.
-// 
+//
 // RedSmall is more specific context written in red text preceding the
 // definition text.
 type Expression struct {
@@ -360,9 +372,12 @@ type Expression struct {
 // equals returns true if e and f are identical.
 func (e Expression) equals(f Expression) (string, bool) {
 	switch {
-	case e.Texte != f.Texte:       return fmt.Sprintf("Texte: e:%s\nf:%s", e.Texte, f.Texte), false
-	case e.RedBig != f.RedBig:     return fmt.Sprintf("RedBig: e:%s\nf:%s", e.RedBig, f.RedBig), false
-	case e.RedSmall != f.RedSmall: return fmt.Sprintf("RedSmall: e:%s\nf:%s", e.RedSmall, f.RedSmall), false
+	case e.Texte != f.Texte:
+		return fmt.Sprintf("Texte: e:%s\nf:%s", e.Texte, f.Texte), false
+	case e.RedBig != f.RedBig:
+		return fmt.Sprintf("RedBig: e:%s\nf:%s", e.RedBig, f.RedBig), false
+	case e.RedSmall != f.RedSmall:
+		return fmt.Sprintf("RedSmall: e:%s\nf:%s", e.RedSmall, f.RedSmall), false
 	}
 	return "", true
 }
@@ -376,8 +391,10 @@ type Homonyme struct {
 // equals returns true if h and i are identical.
 func (h Homonyme) equals(i Homonyme) (string, bool) {
 	switch {
-	case h.Texte != i.Texte: return fmt.Sprintf("Texte: h:%s\ni:%s", h.Texte, i.Texte), false
-	case h.Type != i.Type:   return fmt.Sprintf("Type: h:%s\ni:%s", h.Type, i.Type), false
+	case h.Texte != i.Texte:
+		return fmt.Sprintf("Texte: h:%s\ni:%s", h.Texte, i.Texte), false
+	case h.Type != i.Type:
+		return fmt.Sprintf("Type: h:%s\ni:%s", h.Type, i.Type), false
 	}
 	return "", true
 }
@@ -391,8 +408,10 @@ type Difficulte struct {
 // equals returns true if d and e are identical.
 func (d Difficulte) equals(e Difficulte) (string, bool) {
 	switch {
-	case d.Type != e.Type:         return fmt.Sprintf("Type: d:%s\ne:%s", d.Type, e.Type), false
-	case d.Texte != e.Texte:       return fmt.Sprintf("Texte: d:%s\ne:%s", d.Texte, e.Texte), false
+	case d.Type != e.Type:
+		return fmt.Sprintf("Type: d:%s\ne:%s", d.Type, e.Type), false
+	case d.Texte != e.Texte:
+		return fmt.Sprintf("Texte: d:%s\ne:%s", d.Texte, e.Texte), false
 	}
 	return "", true
 }
@@ -409,18 +428,22 @@ type Citation struct {
 // equals returns true if c and d are identical.
 func (c Citation) equals(d Citation) (string, bool) {
 	switch {
-	case c.ID != d.ID:                 return fmt.Sprintf("ID: c:%d\nd:%d", c.ID, d.ID), false
-	case c.Auteur != d.Auteur:         return fmt.Sprintf("Auteur: c:%s\nd:%s", c.Auteur, d.Auteur), false
-	case c.InfoAuteur != d.InfoAuteur: return fmt.Sprintf("InfoAuteur: c:%s\nd:%s", c.InfoAuteur, d.InfoAuteur), false
-	case c.Texte != d.Texte:           return fmt.Sprintf("Texte: c:%s\nd:%s", c.Texte, d.Texte), false
-	case c.Info != d.Info:             return fmt.Sprintf("Info: c:%s\nd:%s", c.Info, d.Info), false
+	case c.ID != d.ID:
+		return fmt.Sprintf("ID: c:%d\nd:%d", c.ID, d.ID), false
+	case c.Auteur != d.Auteur:
+		return fmt.Sprintf("Auteur: c:%s\nd:%s", c.Auteur, d.Auteur), false
+	case c.InfoAuteur != d.InfoAuteur:
+		return fmt.Sprintf("InfoAuteur: c:%s\nd:%s", c.InfoAuteur, d.InfoAuteur), false
+	case c.Texte != d.Texte:
+		return fmt.Sprintf("Texte: c:%s\nd:%s", c.Texte, d.Texte), false
+	case c.Info != d.Info:
+		return fmt.Sprintf("Info: c:%s\nd:%s", c.Info, d.Info), false
 	}
 	return "", true
 }
 
-
 // New takes a French word and searches for its definition on Larousse.
-// 
+//
 // If the word doesn't exist, an error ErrWordNotFound is returned. If Larousse
 // provides search suggestions for this nonexistent word, they will be put into
 // the returned Result's SeeAlso slice.
@@ -437,7 +460,7 @@ func New(word string) (Result, error) {
 
 // NewFromFileOrURL scrapes a French definition page given as either an HTML
 // filepath or a URL.
-// 
+//
 // If the result is a "word not found" page, an error ErrWordNotFound is
 // returned. If the page provides search suggestions, they will be put into the
 // returned Result's SeeAlso slice.
@@ -445,25 +468,25 @@ func NewFromFileOrURL(in string) (Result, error) {
 	if !scrapeutil.FileExists(in) {
 		ok, message := isURL(in)
 		if !ok {
-			return Result{}, laroussefr.NewError("NewFromFileOrURL", in, "Bad URL: " + message)
+			return Result{}, laroussefr.NewError("NewFromFileOrURL", in, "Bad URL: "+message)
 		}
 	}
-	
+
 	doc, err := scrapeutil.HTMLRoot(in)
 	if err != nil {
-		return Result{}, laroussefr.NewError("NewFromFileOrURL", in, "Download step: " + err.Error())
+		return Result{}, laroussefr.NewError("NewFromFileOrURL", in, "Download step: "+err.Error())
 	}
-	
+
 	if laroussefr.IsWordNotFoundPage(doc) {
 		ErrWordNotFound = laroussefr.NewError("NewFromFileOrURL", in, "ErrWordNotFound")
 		var res Result
 		res.SeeAlso = laroussefr.GetSearchSuggestions(doc)
 		return res, ErrWordNotFound
 	}
-	
+
 	res, err := newResultFromRoot(doc)
 	if err != nil {
-		return Result{}, laroussefr.NewError("NewFromFileOrURL", in, "Scrape step: " + err.Error())
+		return Result{}, laroussefr.NewError("NewFromFileOrURL", in, "Scrape step: "+err.Error())
 	}
 	return res, err
 }
@@ -476,12 +499,12 @@ func isURL(str string) (bool, string) {
 	if !ok {
 		return false, message
 	}
-	
+
 	substr := "larousse.fr/dictionnaires/francais/"
 	if !strings.Contains(str, substr) {
 		return false, fmt.Sprintf("Must contain \"%s\"", substr)
 	}
-	
+
 	if strings.HasSuffix(str, substr) {
 		return false, "Missing protocol (http:// or https://)"
 	}
@@ -494,47 +517,47 @@ func newResultFromRoot(doc *html.Node) (Result, error) {
 	if err != nil {
 		return Result{}, laroussefr.NewError("newResultFromRoot", "", err.Error())
 	}
-	
+
 	head, err := findHeader(doc)
 	if err != nil {
 		return Result{}, laroussefr.NewError("newResultFromRoot", "", err.Error())
 	}
-	
+
 	defs, err := findDefinitions(doc)
 	if err != nil {
 		return Result{}, laroussefr.NewError("newResultFromRoot", "", err.Error())
 	}
-	
+
 	exprs, err := findExpressions(doc)
 	if err != nil {
 		return Result{}, laroussefr.NewError("newResultFromRoot", "", err.Error())
 	}
-	
+
 	rels, err := findRelations(doc)
 	if err != nil {
 		return Result{}, laroussefr.NewError("newResultFromRoot", "", err.Error())
 	}
-	
+
 	homs, err := findHomonymes(doc)
 	if err != nil {
 		return Result{}, laroussefr.NewError("newResultFromRoot", "", err.Error())
 	}
-	
+
 	diffis, err := findDifficultes(doc)
 	if err != nil {
 		return Result{}, laroussefr.NewError("newResultFromRoot", "", err.Error())
 	}
-	
+
 	cits, err := findCitations(doc)
 	if err != nil {
 		return Result{}, laroussefr.NewError("newResultFromRoot", "", err.Error())
 	}
-	
+
 	seeAlso, err := laroussefr.GetSimilarWords(doc)
 	if err != nil {
 		return Result{}, laroussefr.NewError("newResultFromRoot", "", err.Error())
 	}
-	
+
 	res := Result{pageID, head, defs, exprs, rels, homs, diffis, cits, seeAlso}
 	return res, nil
 }
@@ -545,14 +568,14 @@ func findHeader(doc *html.Node) (Header, error) {
 	if err != nil {
 		return Header{}, laroussefr.NewError("findHeader", "", err.Error())
 	}
-	
+
 	audio, err := findHeaderAudio(doc)
 	if err != nil {
 		return Header{}, laroussefr.NewError("findHeader", "", err.Error())
 	}
-	
-	typ:= findHeaderType(doc)
-	
+
+	typ := findHeaderType(doc)
+
 	head := Header{texte, audio, typ}
 	return head, nil
 }
@@ -561,9 +584,9 @@ func findHeader(doc *html.Node) (Header, error) {
 func findHeaderTexte(doc *html.Node) (string, error) {
 	nodes := scrape.FindAll(doc, match.HeaderTexteNode)
 	if len(nodes) == 0 {
-		return "", laroussefr.NewError("findHeaderTexte", "",  "failed to find HeaderTexte nodes")
+		return "", laroussefr.NewError("findHeaderTexte", "", "failed to find HeaderTexte nodes")
 	}
-	
+
 	var out string
 	for i, n := range nodes {
 		if i > 0 && !strings.HasSuffix(out, ",") {
@@ -585,7 +608,7 @@ func findHeaderAudio(doc *html.Node) (string, error) {
 }
 
 // findHeaderType returns a word's Type as a string.
-// 
+//
 // Note: This field could be empty (see page for "auto" or "cotentin").
 func findHeaderType(doc *html.Node) string {
 	n, ok := scrape.Find(doc, match.HeaderTypeNode)
@@ -629,7 +652,7 @@ func findExpressions(doc *html.Node) ([]Expression, error) {
 func findRelations(doc *html.Node) ([]Relation, error) {
 	var out []Relation
 	nodes := scrape.FindAll(doc, match.RelationNode)
-	
+
 	for _, n := range nodes {
 		texte, syns, conts, err := parse.RelationNode(n)
 		if err != nil {
@@ -645,7 +668,7 @@ func findRelations(doc *html.Node) ([]Relation, error) {
 func findHomonymes(doc *html.Node) ([]Homonyme, error) {
 	var out []Homonyme
 	nodes := scrape.FindAll(doc, match.HomonymeNode)
-	
+
 	for _, n := range nodes {
 		texte, typ, err := parse.HomonymeNode(n)
 		if err != nil {
@@ -661,7 +684,7 @@ func findHomonymes(doc *html.Node) ([]Homonyme, error) {
 func findDifficultes(doc *html.Node) ([]Difficulte, error) {
 	var out []Difficulte
 	diffNodes := scrape.FindAll(doc, match.DifficulteNode)
-	
+
 	for _, n := range diffNodes {
 		categorie, texte, err := parse.DifficulteNode(n)
 		if err != nil {
@@ -677,7 +700,7 @@ func findDifficultes(doc *html.Node) ([]Difficulte, error) {
 func findCitations(doc *html.Node) ([]Citation, error) {
 	var out []Citation
 	citationNodes := scrape.FindAll(doc, match.CitationNode)
-	
+
 	for _, n := range citationNodes {
 		id, arr, err := parse.CitationNode(n)
 		if err != nil {
